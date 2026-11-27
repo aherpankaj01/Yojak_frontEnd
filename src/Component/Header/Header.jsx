@@ -5,6 +5,7 @@ import Logo from "../Logo";
 import LogoutBtn from "./LogOutBtn";
 import SearchBar from "../SearchBar";
 import NotificationBell from "../NotificationBell";
+import ThemeToggle from "../ThemeToggle";
 
 const Header = () => {
     const authStatus = useSelector((state) => state.auth.status);
@@ -110,6 +111,8 @@ const Header = () => {
                             Yojak
                         </span>
                     </Link>
+
+                    <ThemeToggle />
 
                     <div
                         className="
