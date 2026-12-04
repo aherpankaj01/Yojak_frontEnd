@@ -1,4 +1,4 @@
-import apiClient from "./apiClient";
+import apiClient, { setSessionActive } from "./apiClient";
 
 export class AuthService {
     async createAccount({ name, email, password }) {
@@ -16,8 +16,9 @@ export class AuthService {
             { email, otp },
             { silent: true }
         );
-        const { token, userId, name, email: userEmail } = response.data;
-        localStorage.setItem("yojak_token", token);
+        // Token is now in an HttpOnly cookie set by the server
+        const { userId, name, email: userEmail } = response.data;
+        setSessionActive(true);
         return { userId, name, email: userEmail };
     }
 
@@ -36,8 +37,8 @@ export class AuthService {
             { email, password },
             { silent: true }
         );
-        const { token, userId, name, email: userEmail } = response.data;
-        localStorage.setItem("yojak_token", token);
+        const { userId, name, email: userEmail } = response.data;
+        setSessionActive(true);
         return { userId, name, email: userEmail };
     }
 
@@ -45,6 +46,7 @@ export class AuthService {
         try {
             const response = await apiClient.get("/auth/me", { silent: true });
             const { userId, name, email } = response.data;
+            setSessionActive(true);
             return { $id: userId, name, email };
         } catch (error) {
             return null;
@@ -66,7 +68,11 @@ export class AuthService {
     }
 
     async logout() {
-        localStorage.removeItem("yojak_token");
+        try {
+            await apiClient.post("/auth/logout", null, { silent: true });
+        } finally {
+            setSessionActive(false);
+        }
     }
 }
 

@@ -2,20 +2,19 @@ import axios from "axios";
 import getErrorMessage from "../utils/getErrorMessage";
 import { showError } from "../utils/toast";
 
+let sessionActive = false;
+export const setSessionActive = (value) => {
+    sessionActive = value;
+};
+
 const apiClient = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
     timeout: 60000,
+    withCredentials: true,
     headers: {
         "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
     },
-});
-
-apiClient.interceptors.request.use((config) => {
-    const token = localStorage.getItem("yojak_token");
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
 });
 
 apiClient.interceptors.response.use(
@@ -23,17 +22,16 @@ apiClient.interceptors.response.use(
     (error) => {
         const url = (error.config && error.config.url) || "";
         const status = error.response && error.response.status;
-        const hadToken = !!localStorage.getItem("yojak_token");
         const isAuthCall =
             url.includes("/auth/login") || url.includes("/auth/signup");
 
         let message = getErrorMessage(error);
 
         if (status === 401 && !isAuthCall) {
-            localStorage.removeItem("yojak_token");
-            if (hadToken && !url.includes("/auth/me")) {
+            if (sessionActive && !url.includes("/auth/me")) {
                 message = "Your session has expired. Please log in again.";
             }
+            sessionActive = false;
         }
 
         error.message = message;
